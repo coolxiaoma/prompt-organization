@@ -1,0 +1,590 @@
+@import 'tailwindcss';
+
+/* 覆盖 Tailwind Preflight，保证窗口外区域真正透明 */
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  background: transparent !important;
+  background-color: transparent !important;
+  user-select: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* ── Apple Design Tokens ── */
+:root,
+html.theme-light {
+  --color-text-primary: #1d1d1f;
+  --color-text-secondary: #6e6e73;
+  --color-text-tertiary: #86868b;
+  --color-text-inverse: #ffffff;
+
+  --color-bg-secondary: #f5f5f7;
+  --color-bg-tertiary: #fbfbfd;
+  --color-fill-secondary: #e8e8ed;
+  --color-fill-tertiary: #f5f5f7;
+
+  --color-border: #d2d2d7;
+  --color-border-subtle: #ececf0;
+
+  --color-link: #0071e3;
+  --color-link-hover: #0077ed;
+  --color-link-active: #006edb;
+
+  --color-red: #ff3b30;
+  --color-green: #34c759;
+
+  --bg-panel: #ffffff;
+  --bg-nav: #ffffff;
+  --bg-glass-orb: rgba(255, 255, 255, 0.68);
+  --bg-toast: #ffffff;
+  --bg-glass-control: #f5f5f7;
+
+  --ring-orb: rgba(0, 0, 0, 0.08);
+
+  --scrollbar: rgba(0, 0, 0, 0.18);
+
+  --font-app:
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'SF Pro Text', 'Helvetica Neue',
+    'Noto Sans SC', 'Segoe UI', sans-serif;
+
+  --motion-duration-immediate: 50ms;
+  --motion-duration-instant: 100ms;
+  --motion-duration-fast: 150ms;
+  --motion-duration-standard: 200ms;
+  --motion-duration-modal: 350ms;
+  --motion-ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --motion-ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+html.theme-dark {
+  --color-text-primary: #f5f5f7;
+  --color-text-secondary: #a1a1a6;
+  --color-text-tertiary: #86868b;
+  --color-text-inverse: #000000;
+
+  --color-bg-secondary: #1d1d1f;
+  --color-bg-tertiary: #2c2c2e;
+  --color-fill-secondary: #2c2c2e;
+  --color-fill-tertiary: #1d1d1f;
+
+  --color-border: #424245;
+  --color-border-subtle: #333336;
+
+  --color-link: #2997ff;
+  --color-link-hover: #547eae;
+  --color-link-active: #2997ff;
+
+  --color-red: #ff453a;
+  --color-green: #30d158;
+
+  --bg-panel: #1d1d1f;
+  --bg-nav: #1d1d1f;
+  --bg-glass-orb: rgba(29, 29, 31, 0.72);
+  --bg-toast: #2c2c2e;
+  --bg-glass-control: #2c2c2e;
+
+  --ring-orb: rgba(255, 255, 255, 0.12);
+
+  --scrollbar: rgba(255, 255, 255, 0.18);
+}
+
+/* macOS：悬浮球仍半透明，面板保持实色 */
+html.theme-light.platform-darwin {
+  --bg-glass-orb: rgba(255, 255, 255, 0.62);
+}
+
+html.theme-dark.platform-darwin {
+  --bg-glass-orb: rgba(29, 29, 31, 0.68);
+}
+
+html,
+body,
+#root {
+  color: var(--color-text-primary);
+  font-family: var(--font-app);
+  font-size: 13px;
+  line-height: 1.47059;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Panel：实心不透明；悬浮球保留毛玻璃 ── */
+.glass-panel {
+  color: var(--color-text-primary);
+  background: var(--bg-panel);
+  border: 0.5px solid var(--color-border);
+}
+
+.glass-orb {
+  color: var(--color-text-primary);
+  background: var(--bg-glass-orb);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: 0.5px solid var(--ring-orb);
+}
+
+.glass-nav {
+  background: var(--bg-nav);
+}
+
+.glass-control {
+  background: var(--bg-glass-control);
+}
+
+@supports not (backdrop-filter: blur(20px)) {
+  .glass-orb {
+    background: var(--color-bg-secondary);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-orb {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--color-bg-secondary);
+  }
+}
+
+/* ── Typography helpers ── */
+.ui-title {
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ui-muted {
+  color: var(--color-text-secondary);
+}
+
+.ui-tertiary {
+  color: var(--color-text-tertiary);
+}
+
+.ui-divider {
+  border-color: color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+
+.ui-hover:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 4.5%, transparent);
+}
+
+.ui-hover:active {
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+}
+
+/* ── Inputs ── */
+.ui-input {
+  color: var(--color-text-primary);
+  background: var(--color-fill-tertiary);
+  border: 0.5px solid var(--color-border);
+  outline: none;
+  border-radius: 10px;
+  transition:
+    border-color var(--motion-duration-instant) linear,
+    box-shadow var(--motion-duration-instant) linear,
+    background var(--motion-duration-instant) linear;
+}
+
+html.theme-dark .ui-input {
+  background: rgba(44, 44, 46, 0.9);
+}
+
+.ui-input::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.ui-input:focus {
+  border-color: var(--color-link);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-link) 22%, transparent);
+  background: color-mix(in srgb, var(--color-fill-tertiary) 80%, #fff);
+}
+
+html.theme-dark .ui-input:focus {
+  background: #2c2c2e;
+}
+
+/* ── Buttons ── */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: #ffffff;
+  background: var(--color-link);
+  border: none;
+  border-radius: 980px;
+  cursor: pointer;
+  transition:
+    background var(--motion-duration-instant) linear,
+    transform var(--motion-duration-immediate) var(--motion-ease-standard);
+}
+
+.btn-primary:hover {
+  background: var(--color-link-hover);
+}
+
+.btn-primary:active {
+  background: var(--color-link-active);
+  transform: scale(0.98);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--color-link);
+  background: var(--color-fill-secondary);
+  border: none;
+  border-radius: 980px;
+  cursor: pointer;
+  transition:
+    background var(--motion-duration-instant) linear,
+    transform var(--motion-duration-immediate) var(--motion-ease-standard);
+}
+
+.btn-secondary:hover {
+  background: color-mix(in srgb, var(--color-fill-secondary) 80%, var(--color-link) 8%);
+}
+
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 980px;
+  cursor: pointer;
+  opacity: 0.88;
+  transition:
+    opacity var(--motion-duration-instant) linear,
+    background var(--motion-duration-instant) linear,
+    color var(--motion-duration-instant) linear;
+}
+
+.btn-ghost:hover {
+  opacity: 1;
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+}
+
+.btn-destructive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--color-text-tertiary);
+  background: transparent;
+  border: none;
+  border-radius: 980px;
+  cursor: pointer;
+  transition:
+    color var(--motion-duration-instant) linear,
+    background var(--motion-duration-instant) linear;
+}
+
+.btn-destructive:hover {
+  color: var(--color-red);
+  background: color-mix(in srgb, var(--color-red) 10%, transparent);
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    background var(--motion-duration-instant) linear,
+    color var(--motion-duration-instant) linear,
+    transform var(--motion-duration-immediate) var(--motion-ease-standard);
+}
+
+.btn-icon:hover {
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+
+.btn-icon:active {
+  transform: scale(0.94);
+}
+
+.btn-icon[aria-pressed='true'] {
+  color: var(--color-link);
+  background: color-mix(in srgb, var(--color-link) 12%, transparent);
+}
+
+/* Focus ring — keyboard only */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 2px;
+}
+
+.btn-primary:focus-visible {
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-link) 25%, transparent);
+}
+
+/* ── Panel enter motion ── */
+.panel-enter {
+  animation: panel-enter var(--motion-duration-modal) var(--motion-ease-enter) both;
+  transform-origin: right bottom;
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateX(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.list-item-enter {
+  animation: list-fade var(--motion-duration-fast) var(--motion-ease-enter) both;
+}
+
+@keyframes list-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Toast ── */
+.ui-toast {
+  color: var(--color-green);
+  font-weight: 500;
+}
+
+.toast-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 20;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 980px;
+  background: var(--bg-toast);
+  border: 0.5px solid var(--color-border);
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  pointer-events: none;
+  animation: toast-in var(--motion-duration-fast) var(--motion-ease-enter) both;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Orb ── */
+.orb-button {
+  transition:
+    transform var(--motion-duration-instant) var(--motion-ease-standard),
+    border-color var(--motion-duration-instant) linear;
+}
+
+.orb-button:hover {
+  transform: scale(1.04);
+}
+
+.orb-button:active {
+  transform: scale(0.96);
+}
+
+.orb-button.is-expanded {
+  border-color: color-mix(in srgb, var(--color-link) 45%, transparent);
+}
+
+.orb-glyph {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+/* ── Search row ── */
+.search-field {
+  position: relative;
+}
+
+.search-field svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+}
+
+.search-field .ui-input {
+  padding-left: 30px;
+}
+
+/* ── Prompt row — 实心底，不透出桌面 ── */
+.prompt-row {
+  background: #ffffff;
+  border-bottom: 0.5px solid var(--color-border-subtle);
+  transition: background var(--motion-duration-instant) linear;
+}
+
+html.theme-dark .prompt-row {
+  background: #1d1d1f;
+}
+
+.prompt-row:last-child {
+  border-bottom: none;
+}
+
+.prompt-row:hover {
+  background: #f5f5f7;
+}
+
+html.theme-dark .prompt-row:hover {
+  background: #2c2c2e;
+}
+
+.prompt-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+  line-height: 1.3;
+}
+
+.prompt-preview {
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ── Empty state ── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.empty-state-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
+}
+
+.empty-state-body {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  max-width: 200px;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--scrollbar) 100%, var(--color-text-primary) 20%);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .panel-enter,
+  .list-item-enter,
+  .toast-pill {
+    animation: none;
+  }
+
+  .btn-primary:active,
+  .btn-secondary:active,
+  .btn-icon:active,
+  .orb-button:hover,
+  .orb-button:active {
+    transform: none;
+  }
+
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
