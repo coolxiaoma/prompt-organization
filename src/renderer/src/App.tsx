@@ -96,6 +96,48 @@ function CheckIcon(): React.JSX.Element {
   )
 }
 
+function ChevronLeftIcon(): React.JSX.Element {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M10 3.5L5.5 8 10 12.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function ChevronRightIcon(): React.JSX.Element {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M6 3.5L10.5 8 6 12.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function formatUpdatedAt(ts: number): string {
+  try {
+    return new Intl.DateTimeFormat('zh-CN', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(new Date(ts))
+  } catch {
+    return ''
+  }
+}
+
 /** 悬浮球：单击开关列表，拖动挪位，右键关闭窗口 */
 function FloatingOrb({
   expanded,
@@ -191,6 +233,7 @@ export default function App(): React.JSX.Element {
   const [editing, setEditing] = useState(false)
   const [draftTitle, setDraftTitle] = useState('')
   const [draftContent, setDraftContent] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   useEffect(() => {
     void window.api.getPrompts().then(setPrompts)
@@ -225,12 +268,35 @@ export default function App(): React.JSX.Element {
     )
   }, [prompts, query])
 
+  const selected = useMemo(
+    () => (selectedId ? (prompts.find((p) => p.id === selectedId) ?? null) : null),
+    [prompts, selectedId]
+  )
+
+  useEffect(() => {
+    if (selectedId && !prompts.some((p) => p.id === selectedId)) {
+      setSelectedId(null)
+    }
+  }, [prompts, selectedId])
+
   const togglePanel = async (): Promise<void> => {
     const next = !expanded
     setExpanded(next)
-    if (!next) setEditing(false)
+    if (!next) {
+      setEditing(false)
+      setSelectedId(null)
+    }
     await window.api.setExpanded(next)
     await window.api.setIgnoreMouseEvents(next ? false : true, { forward: true })
+  }
+
+  const openDetail = (id: string): void => {
+    setEditing(false)
+    setSelectedId(id)
+  }
+
+  const closeDetail = (): void => {
+    setSelectedId(null)
   }
 
   const toggleTheme = async (): Promise<void> => {
@@ -268,6 +334,7 @@ export default function App(): React.JSX.Element {
   const onDelete = async (id: string): Promise<void> => {
     const next = await window.api.deletePrompt(id)
     setPrompts(next)
+    if (selectedId === id) setSelectedId(null)
     setToast('已删除')
   }
 
@@ -275,149 +342,247 @@ export default function App(): React.JSX.Element {
     <div className="relative flex h-screen w-screen items-end bg-transparent p-1">
       {expanded && (
         <div className="glass-panel panel-enter relative mr-1.5 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-[20px]">
-          {/* Toolbar — frosted glass */}
-          <header
-            className="glass-nav ui-divider flex h-11 shrink-0 items-center justify-between border-b px-3"
-            style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-          >
-            <div className="min-w-0">
-              <div className="ui-title truncate">Prompt</div>
-              <div className="ui-tertiary truncate text-[10px] leading-none tracking-wide">
-                悬浮收纳
-              </div>
-            </div>
-            <Interactive className="flex items-center gap-0.5">
-              <button
-                type="button"
-                className="btn-icon"
-                style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-                onClick={() => void toggleTheme()}
-                title={theme === 'light' ? '切换深色模式' : '切换浅色模式'}
-                aria-label={theme === 'light' ? '切换深色模式' : '切换浅色模式'}
+          {selected ? (
+            <>
+              <header
+                className="glass-nav ui-divider flex h-11 shrink-0 items-center gap-1 border-b px-2"
+                style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
               >
-                {theme === 'light' ? <MoonIcon /> : <SunIcon />}
-              </button>
-              <button
-                type="button"
-                className="btn-icon"
-                style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-                onClick={() => setEditing((v) => !v)}
-                title={editing ? '取消新建' : '新建提示词'}
-                aria-label={editing ? '取消新建' : '新建提示词'}
-                aria-pressed={editing}
-              >
-                <PlusIcon />
-              </button>
-            </Interactive>
-          </header>
-
-          {/* Search */}
-          <Interactive className="ui-divider shrink-0 border-b px-3 py-2.5">
-            <div className="search-field">
-              <SearchIcon />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="搜索提示词"
-                className="ui-input w-full px-2.5 py-1.5 text-[12px]"
-                aria-label="搜索提示词"
-              />
-            </div>
-          </Interactive>
-
-          {/* Composer */}
-          {editing && (
-            <Interactive className="ui-divider shrink-0 space-y-2 border-b px-3 py-3">
-              <input
-                value={draftTitle}
-                onChange={(e) => setDraftTitle(e.target.value)}
-                placeholder="标题"
-                className="ui-input w-full px-2.5 py-1.5 text-[12px]"
-                aria-label="提示词标题"
-              />
-              <textarea
-                value={draftContent}
-                onChange={(e) => setDraftContent(e.target.value)}
-                placeholder="提示词内容"
-                rows={4}
-                className="ui-input w-full resize-none px-2.5 py-2 text-[12px] leading-[1.45]"
-                aria-label="提示词内容"
-              />
-              <div className="flex items-center gap-2 pt-0.5">
-                <button type="button" onClick={() => void onSaveDraft()} className="btn-primary flex-1">
-                  保存
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditing(false)
-                    setDraftTitle('')
-                    setDraftContent('')
-                  }}
-                  className="btn-ghost"
-                >
-                  取消
-                </button>
-              </div>
-            </Interactive>
-          )}
-
-          {/* List */}
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {filtered.length === 0 ? (
-              <div className="empty-state">
-                <p className="empty-state-title">
-                  {query.trim() ? '未找到匹配项' : '还没有提示词'}
-                </p>
-                <p className="empty-state-body">
-                  {query.trim()
-                    ? '试试其他关键词，或清空搜索。'
-                    : '点右上角 + 新建一条，随时复制或注入。'}
-                </p>
-              </div>
-            ) : (
-              filtered.map((item, index) => (
-                <Interactive
-                  key={item.id}
-                  className="prompt-row list-item-enter px-3 py-2.5"
-                  style={{ animationDelay: `${Math.min(index, 8) * 20}ms` } as React.CSSProperties}
-                >
-                  <div className="min-w-0">
-                    <div className="prompt-title truncate">{item.title}</div>
-                    <div className="prompt-preview">{item.content}</div>
+                <Interactive className="flex min-w-0 flex-1 items-center gap-0.5">
+                  <button
+                    type="button"
+                    className="btn-icon shrink-0"
+                    style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+                    onClick={closeDetail}
+                    title="返回列表"
+                    aria-label="返回列表"
+                  >
+                    <ChevronLeftIcon />
+                  </button>
+                  <div className="min-w-0 flex-1 pr-1">
+                    <div className="ui-title truncate">{selected.title}</div>
+                    <div className="ui-tertiary truncate text-[10px] leading-none tracking-wide">
+                      详情
+                    </div>
                   </div>
-                  <div className="mt-2.5 flex items-center gap-1.5">
+                </Interactive>
+                <Interactive>
+                  <button
+                    type="button"
+                    className="btn-icon"
+                    style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+                    onClick={() => void toggleTheme()}
+                    title={theme === 'light' ? '切换深色模式' : '切换浅色模式'}
+                    aria-label={theme === 'light' ? '切换深色模式' : '切换浅色模式'}
+                  >
+                    {theme === 'light' ? <MoonIcon /> : <SunIcon />}
+                  </button>
+                </Interactive>
+              </header>
+
+              <Interactive className="detail-body min-h-0 flex-1 overflow-y-auto px-4 py-4">
+                <div className="detail-enter">
+                  <h2 className="detail-title">{selected.title}</h2>
+                  {selected.updatedAt > 0 && (
+                    <p className="detail-meta">更新于 {formatUpdatedAt(selected.updatedAt)}</p>
+                  )}
+                  <div className="detail-content">{selected.content}</div>
+                </div>
+              </Interactive>
+
+              <Interactive className="ui-divider shrink-0 border-t px-3 py-2.5">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void onCopy(selected.content)}
+                    className="btn-secondary"
+                  >
+                    复制
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void onPaste(selected.content)}
+                    className="btn-primary"
+                  >
+                    注入
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void onDelete(selected.id)}
+                    className="btn-destructive ml-auto"
+                  >
+                    删除
+                  </button>
+                </div>
+              </Interactive>
+            </>
+          ) : (
+            <>
+              <header
+                className="glass-nav ui-divider flex h-11 shrink-0 items-center justify-between border-b px-3"
+                style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+              >
+                <div className="min-w-0">
+                  <div className="ui-title truncate">Prompt</div>
+                  <div className="ui-tertiary truncate text-[10px] leading-none tracking-wide">
+                    悬浮收纳
+                  </div>
+                </div>
+                <Interactive className="flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    className="btn-icon"
+                    style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+                    onClick={() => void toggleTheme()}
+                    title={theme === 'light' ? '切换深色模式' : '切换浅色模式'}
+                    aria-label={theme === 'light' ? '切换深色模式' : '切换浅色模式'}
+                  >
+                    {theme === 'light' ? <MoonIcon /> : <SunIcon />}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-icon"
+                    style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+                    onClick={() => setEditing((v) => !v)}
+                    title={editing ? '取消新建' : '新建提示词'}
+                    aria-label={editing ? '取消新建' : '新建提示词'}
+                    aria-pressed={editing}
+                  >
+                    <PlusIcon />
+                  </button>
+                </Interactive>
+              </header>
+
+              <Interactive className="ui-divider shrink-0 border-b px-3 py-2.5">
+                <div className="search-field">
+                  <SearchIcon />
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="搜索提示词"
+                    className="ui-input w-full px-2.5 py-1.5 text-[12px]"
+                    aria-label="搜索提示词"
+                  />
+                </div>
+              </Interactive>
+
+              {editing && (
+                <Interactive className="ui-divider shrink-0 space-y-2 border-b px-3 py-3">
+                  <input
+                    value={draftTitle}
+                    onChange={(e) => setDraftTitle(e.target.value)}
+                    placeholder="标题"
+                    className="ui-input w-full px-2.5 py-1.5 text-[12px]"
+                    aria-label="提示词标题"
+                  />
+                  <textarea
+                    value={draftContent}
+                    onChange={(e) => setDraftContent(e.target.value)}
+                    placeholder="提示词内容"
+                    rows={4}
+                    className="ui-input w-full resize-none px-2.5 py-2 text-[12px] leading-[1.45]"
+                    aria-label="提示词内容"
+                  />
+                  <div className="flex items-center gap-2 pt-0.5">
                     <button
                       type="button"
-                      onClick={() => void onCopy(item.content)}
-                      className="btn-secondary"
+                      onClick={() => void onSaveDraft()}
+                      className="btn-primary flex-1"
                     >
-                      复制
+                      保存
                     </button>
                     <button
                       type="button"
-                      onClick={() => void onPaste(item.content)}
-                      className="btn-primary"
+                      onClick={() => {
+                        setEditing(false)
+                        setDraftTitle('')
+                        setDraftContent('')
+                      }}
+                      className="btn-ghost"
                     >
-                      注入
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void onDelete(item.id)}
-                      className="btn-destructive ml-auto"
-                    >
-                      删除
+                      取消
                     </button>
                   </div>
                 </Interactive>
-              ))
-            )}
-          </div>
+              )}
 
-          {/* Footer hint */}
-          <footer className="ui-divider ui-tertiary shrink-0 border-t px-3 py-2 text-[10px] tracking-wide">
-            再点悬浮球收起 · ⌘⇧P 唤起
-          </footer>
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                {filtered.length === 0 ? (
+                  <div className="empty-state">
+                    <p className="empty-state-title">
+                      {query.trim() ? '未找到匹配项' : '还没有提示词'}
+                    </p>
+                    <p className="empty-state-body">
+                      {query.trim()
+                        ? '试试其他关键词，或清空搜索。'
+                        : '点右上角 + 新建一条，随时复制或注入。'}
+                    </p>
+                  </div>
+                ) : (
+                  filtered.map((item, index) => (
+                    <Interactive
+                      key={item.id}
+                      className="prompt-row list-item-enter"
+                      style={
+                        { animationDelay: `${Math.min(index, 8) * 20}ms` } as React.CSSProperties
+                      }
+                    >
+                      <button
+                        type="button"
+                        className="prompt-row-hit"
+                        onClick={() => openDetail(item.id)}
+                        aria-label={`查看「${item.title}」详情`}
+                      >
+                        <div className="min-w-0 flex-1 text-left">
+                          <div className="prompt-title truncate">{item.title}</div>
+                          <div className="prompt-preview">{item.content}</div>
+                        </div>
+                        <span className="prompt-chevron ui-tertiary shrink-0" aria-hidden="true">
+                          <ChevronRightIcon />
+                        </span>
+                      </button>
+                      <div className="flex items-center gap-1.5 px-3 pb-2.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            void onCopy(item.content)
+                          }}
+                          className="btn-secondary"
+                        >
+                          复制
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            void onPaste(item.content)
+                          }}
+                          className="btn-primary"
+                        >
+                          注入
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            void onDelete(item.id)
+                          }}
+                          className="btn-destructive ml-auto"
+                        >
+                          删除
+                        </button>
+                      </div>
+                    </Interactive>
+                  ))
+                )}
+              </div>
+
+              <footer className="ui-divider ui-tertiary shrink-0 border-t px-3 py-2 text-[10px] tracking-wide">
+                点击条目查看详情 · ⌘⇧P 唤起
+              </footer>
+            </>
+          )}
 
           {toast && (
             <div className="toast-pill" role="status" aria-live="polite">
