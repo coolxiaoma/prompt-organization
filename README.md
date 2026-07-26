@@ -3,7 +3,7 @@
 Electron 独立桌面应用：全局置顶悬浮窗，快速管理并一键注入 AI 提示词。
 
 在写 Prompt / Chat / IDE 时随时唤起面板，搜索、复制或一键粘贴到当前输入框，不必来回切换窗口。
-
+[效果图](./public/img/效果图.png)
 ## 功能
 
 - **悬浮球**：Always On Top、Skip Taskbar；单击展开/收起，拖动挪位，右键关闭窗口
